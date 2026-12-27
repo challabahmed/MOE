@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOE</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#14121f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap">
+<style>
+  :root { --bg:#0f2a2e; --surface:#173b40; --line:#2b565b; --tea:#e8a13a; --text:#f3f7f5; --soft:#9fbdbb; --off:#d9705f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:'IBM Plex Sans Arabic',sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:440px; margin:0 auto; padding:16px 16px 40px; }
+  h1 { font-family:Lalezar,sans-serif; font-size:44px; font-weight:400; color:var(--tea); margin:8px 0; }
+  h2 { font-family:Lalezar,sans-serif; font-size:30px; font-weight:400; margin:8px 0 16px; overflow-wrap:anywhere; }
+  h3 { font-size:15px; color:var(--soft); margin:22px 0 8px; }
+  input, button { width:100%; padding:14px; margin:5px 0; border-radius:14px; font:inherit; border:1px solid transparent; }
+  input { background:var(--surface); color:var(--text); border-color:var(--line); }
+  button { background:var(--tea); color:#2a1a02; font-weight:600; cursor:pointer; }
+  button.second { background:transparent; color:var(--text); border-color:var(--line); }
+  button:disabled { opacity:.5; }
+  :focus-visible { outline:2px solid var(--tea); outline-offset:2px; }
+  #msg { text-align:center; color:var(--tea); min-height:24px; overflow-wrap:anywhere; }
+  .room { background:var(--surface); padding:12px 14px; border-radius:14px; margin:8px 0; overflow-wrap:anywhere; }
+  .room small { display:block; color:var(--soft); margin-top:4px; }
+  #rooms .room { cursor:pointer; border-inline-start:5px solid var(--tea); }
+  .room button { width:auto; padding:5px 10px; margin:6px 0 0 6px; font-size:13px; }
+  #seats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px 8px; }
+  #seats .room { background:none; padding:0; margin:0; text-align:center; font-size:13px; min-width:0; }
+  #seats .room::before { content:attr(data-mark); display:grid; place-items:center; width:64px; height:64px; margin:0 auto 6px; border-radius:50%; font:28px Lalezar,sans-serif; background:var(--surface); border:3px solid var(--tea); }
+  #seats .empty { color:var(--soft); }
+  #seats .empty::before { border:2px dashed var(--line); background:none; }
+  #seats .muted::before { border-color:var(--off); }
+  #seats button { display:block; width:100%; margin:4px 0 0; padding:4px; font-size:12px; }
+  #seats br { display:none; }
+  [hidden] { display:none !important; }
+  body { background:linear-gradient(#2a1454,#140b2e) fixed; --surface:#2c1d55; --line:#4d3a82; --tea:#ffc857; --soft:#bcaee0; }
+  #seats { grid-template-columns:repeat(4,1fr); direction:rtl; gap:22px 8px; }
+  #seats .room:first-child { grid-column:1 / -1; justify-self:center; min-width:110px; }
+  #seats .room:first-child::before { width:88px; height:88px; font-size:40px; }
+  #seats .empty { cursor:pointer; }
+  #seats .empty::before { border:0; background:#ffffff14; font:38px sans-serif; }
+  .bar { position:fixed; inset:auto 0 0 0; display:flex; gap:8px; padding:6px 12px calc(6px + env(safe-area-inset-bottom)); background:#110a24ee; }
+  #seats .room.muted::before { border-color:var(--off); }
+  #seats .room[data-pic]::before { content:''; background:var(--pic) center/cover; }
+  #seats .room[data-rank]::before { border:6px solid transparent; background:var(--pic,linear-gradient(var(--surface),var(--surface))) center/cover padding-box, var(--ring) border-box; box-shadow:0 0 16px var(--glow); }
+  #seats [data-rank=knight] { --ring:conic-gradient(#fff,#8b97a8,#fff,#8b97a8,#fff); --glow:#b8c4d699; }
+  #seats [data-rank=prince] { --ring:conic-gradient(#e7b8ff,#6d28d9,#e7b8ff,#6d28d9,#e7b8ff); --glow:#a855f799; }
+  #seats [data-rank=king] { --ring:repeating-conic-gradient(#fff1a8 0 15deg,#b7791f 15deg 30deg); --glow:#ffc857aa; }
+  #seats [data-rank=sultan] { --ring:repeating-conic-gradient(#ffd76a 0 20deg,#c0143c 20deg 40deg); --glow:#ff3b6baa; }
+  main { padding-bottom:100px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row button { width:auto; white-space:nowrap; }
+  #rooms .room { display:flex; gap:12px; align-items:center; padding:12px; border:0; background:linear-gradient(110deg,#382566,#231845); }
+  .thumb { width:76px; height:76px; flex:none; border-radius:14px; display:grid; place-items:center; font:34px Lalezar,sans-serif; background:#4d3a82 center/cover; }
+  .info { min-width:0; font-weight:600; }
+  nav { position:fixed; inset:auto 0 0 0; display:flex; gap:8px; padding:6px 16px calc(6px + env(safe-area-inset-bottom)); background:#110a24; }
+  nav button { background:transparent; color:var(--soft); }
+  nav button.active { color:var(--tea); }
+  #emojis { position:fixed; inset:auto 8px 76px 8px; max-width:420px; margin:auto; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:10px; border-radius:18px; background:#1d1238; z-index:5; }
+  #emojis button { background:transparent; color:var(--soft); font-size:12px; padding:6px 0; margin:0; }
+  #emojis b { display:block; font-size:32px; font-weight:400; }
+  .fly { position:fixed; z-index:6; font-size:52px; pointer-events:none; translate:-50% -50%; }
+  .bounce { animation:bounce .6s ease-in-out infinite alternate; }
+  .shake { animation:shake .25s linear infinite alternate; }
+  .spin { animation:spin 1s linear infinite; }
+  .beat { animation:beat .5s ease-in-out infinite alternate; }
+  @keyframes bounce { to { transform:translateY(-18px); } }
+  @keyframes shake { from { transform:rotate(-18deg); } to { transform:rotate(18deg); } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes beat { to { transform:scale(1.35); } }
+  @media (prefers-reduced-motion:reduce) { .fly { animation:none; } }
+  #gifts { position:fixed; inset:auto 8px 76px 8px; max-width:420px; margin:auto; padding:12px; border-radius:18px; background:#1d1238; z-index:5; }
+  #gifts select { width:100%; padding:10px; border-radius:10px; font:inherit; background:var(--surface); color:var(--text); }
+  #giftList { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  #giftList button { background:transparent; color:var(--soft); font-size:12px; padding:6px 0; }
+  #giftList b { display:block; font-size:32px; font-weight:400; }
+  body { background:radial-gradient(120% 60% at 50% 0,#3a2270,transparent) fixed,#100a22 fixed; --tea:#e9c77b; }
+  button:not(.second) { background:linear-gradient(180deg,#f6dfa6,#d6a94f); }
+  .room, input { border:1px solid #e9c77b2e; }
+  h1 { letter-spacing:2px; text-align:center; }
+  #announce { text-align:center; color:var(--soft); font-size:14px; margin:0 0 14px; overflow-wrap:anywhere; }
+  #chat { max-height:230px; overflow-y:auto; margin-top:18px; }
+  #chat div { width:fit-content; max-width:90%; background:#00000050; border-radius:12px; padding:6px 12px; margin:5px 0; font-size:14px; overflow-wrap:anywhere; }
+  #chat b { color:var(--tea); }
+  #chat .note { color:#7fe0d4; }
+  #ludo { position:fixed; inset:0; overflow:auto; padding:12px; background:#100a22; z-index:7; text-align:center; }
+  #ludo > * { max-width:420px; margin-inline:auto; }
+  #board { display:grid; grid-template:repeat(15,1fr)/repeat(15,1fr); direction:ltr; aspect-ratio:1; gap:1px; }
+  #board i { background:#f4efe3; border-radius:2px; }
+  #board button { width:80%; aspect-ratio:1; padding:0; margin:0; place-self:center; border-radius:50%; border:2px solid #fff; z-index:1; }
+  .sheet { position:fixed; inset:auto 0 0 0; max-width:440px; margin:auto; padding:18px; border-radius:24px 24px 0 0; background:#1d1238; border-top:2px solid var(--tea); text-align:center; z-index:8; overflow-wrap:anywhere; }
+  .face { width:88px; height:88px; margin:0 auto 8px; border-radius:50%; border:3px solid var(--tea); background:#4d3a82 center/cover; }
+  #back { position:fixed; inset:auto auto 80px 12px; width:auto; border-radius:40px; z-index:4; }
+  #me select { width:100%; padding:14px; border-radius:14px; font:inherit; background:var(--surface); color:var(--text); }
+  #domino { position:fixed; inset:0; overflow:auto; padding:12px; background:#100a22; z-index:7; text-align:center; }
+  #domino > * { max-width:420px; margin-inline:auto; }
+  #chain, #hand { display:flex; flex-wrap:wrap; justify-content:center; direction:ltr; gap:4px; margin:14px auto; min-height:44px; }
+  #chain span, #hand button { width:auto; margin:0; padding:6px 8px; border-radius:8px; background:#f4efe3; color:#1d1238; font-weight:600; border:0; }
+  #dmBox { top:8%; overflow:auto; }
+  #dmLines div { background:#00000050; border-radius:12px; padding:8px 12px; margin:5px 0; text-align:start; width:fit-content; max-width:85%; }
+  #dmLines .mine { margin-inline-start:auto; background:#4d3a82; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MOE 🎙️</h1>
+  <div id="msg">جاري التحميل...</div>
+
+  <section id="auth" hidden>
+    <input id="name" placeholder="اسمك (للحساب الجديد)" maxlength="30">
+    <input id="email" type="email" placeholder="الإيميل" dir="ltr">
+    <input id="password" type="password" placeholder="كلمة المرور (6 أحرف أو أكثر)" dir="ltr">
+    <button id="login">تسجيل الدخول</button>
+    <button id="signup" class="second">إنشاء حساب جديد</button>
+  </section>
+
+  <section id="home" hidden>
+    <div id="tabRooms">
+      <input id="search" type="search" placeholder="🔍 ابحث عن غرفة">
+      <div class="row">
+        <input id="title" placeholder="اسم الغرفة الجديدة" maxlength="30">
+        <button id="create">➕ إنشاء</button>
+      </div>
+      <button id="refresh" class="second">تحديث</button>
+      <div id="rooms"></div>
+    </div>
+    <div id="tabMe" hidden>
+      <div id="me"><div class="face" id="myFace"></div>
+        <p id="hello" style="text-align:center"></p><div id="myInfo" class="room" style="text-align:center"></div>
+        <input id="bio" maxlength="150" placeholder="نبذة عني">
+        <input id="country" maxlength="30" placeholder="البلد">
+        <select id="gender" aria-label="النوع"><option value="">النوع</option><option>ذكر</option><option>أنثى</option></select>
+        <button id="saveMe">حفظ الملف</button>
+      </div>
+      <label class="room" style="display:block">صورتك الشخصية<input id="photo" type="file" accept="image/*"></label>
+      <button id="logout" class="second">تسجيل الخروج</button>
+    </div>
+    <div id="tabDm" hidden><h3>الرسائل الخاصة</h3><div id="inbox"></div></div>
+    <nav>
+      <button id="navRooms" class="active">🏠 الغرف</button>
+      <button id="navDm">💬 الرسائل</button>
+      <button id="navMe">👤 حسابي</button>
+    </nav>
+  </section>
+  <section id="room" hidden>
+    <h2 id="roomTitle"></h2>
+    <h3>المايكات</h3>
+    <div id="announce"></div>
+    <button id="edit" class="second" hidden>✎ تعديل الغرفة</button>
+    <div id="editBox" class="room" hidden>
+      <input id="newTitle" maxlength="30" aria-label="اسم الغرفة">
+      <input id="newNote" maxlength="300" placeholder="إعلان الغرفة">
+      <button id="save">حفظ</button>
+      <input id="roomPass" maxlength="20" placeholder="كلمة مرور للقفل (اتركها فارغة للفتح)">
+      <button id="lock" class="second">🔒 تطبيق القفل</button>
+    </div>
+    <button id="openLudo" class="second">🎲 لودو</button>
+    <button id="openDomino" class="second">🀰 دومينو</button>
+    <div id="seats"></div>
+    <div id="requests"></div>
+    <h3>الموجودين</h3>
+    <div id="people"></div>
+    <div id="chat"></div>
+    <div class="row">
+      <input id="text" maxlength="300" placeholder="دردش...">
+      <button id="send">إرسال</button>
+    </div>
+    <div class="bar">
+      <button id="gift" class="second">🎁</button>
+      <button id="smile" class="second">😊</button>
+      <button id="ask">✋ طلب الصعود للمايك</button>
+      <button id="mic">🎙️ تشغيل المايك</button>
+      <button id="deaf" class="second" aria-label="صوت الغرفة">🔊</button>
+      <button id="power" class="second" aria-label="خروج">⏻</button>
+    </div>
+  </section>
+  <div id="emojis" hidden></div>
+  <div id="gifts" hidden><div id="coins"></div><select id="giftTo" aria-label="المستلم"></select><div id="giftList"></div></div>
+  <div id="ludo" hidden>
+    <div id="turn"></div><div id="board"></div>
+    <button id="roll">🎲 ارمِ النرد</button>
+    <button id="newGame">لعبة جديدة</button>
+    <button id="closeLudo" class="second">رجوع للغرفة</button>
+  </div>
+  <div id="card" class="sheet" hidden></div>
+  <div id="exit" class="sheet" hidden>
+    <button id="keep">احتفظ (تبقى بالغرفة وتتصفح)</button>
+    <button id="leave" class="second">خروج من الغرفة</button>
+    <button id="stay" class="second">إلغاء</button>
+  </div>
+  <button id="back" hidden>🎙️ ارجع للغرفة</button>
+  <div id="domino" hidden>
+    <div id="dTurn"></div><div id="chain"></div><div id="hand"></div>
+    <select id="dSide" aria-label="الطرف" style="width:100%;padding:10px"><option value="r">العب على اليمين</option><option value="l">العب على اليسار</option></select>
+    <button id="dDraw">اسحب / مرر</button>
+    <button id="dNew">لعبة جديدة</button>
+    <button id="dClose" class="second">رجوع للغرفة</button>
+  </div>
+  <div id="dmBox" class="sheet" hidden>
+    <h3 id="dmName"></h3><div id="dmLines"></div>
+    <input id="dmText" maxlength="500" placeholder="اكتب رسالة">
+    <button id="dmSend">إرسال</button>
+    <button id="dmClose" class="second">إغلاق</button>
+  </div>
+  <div id="sounds"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = text => $('msg').textContent = text || '';
+let db, user;
+
+async function run(button, job) {
+  button.disabled = true;
+  say('انتظر...');
+  try { await job(); }
+  catch (e) { say('خطأ: ' + e.message); }
+  button.disabled = false;
+}
+
+function check(result) {
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+function showAuth() {
+  user = null;
+  $('auth').hidden = false;
+  $('home').hidden = true;
+}
+
+async function showHome(sessionUser) {
+  user = sessionUser;
+  let profile = check(await db.from('profiles').select('name').eq('id', user.id).maybeSingle());
+  if (!profile) {
+    const name = ($('name').value.trim() || user.user_metadata.name || 'مستخدم').slice(0, 30);
+    profile = { name };
+    check(await db.from('profiles').insert({ id: user.id, name }));
+  }
+  $('hello').textContent = 'أهلاً ' + profile.name;
+  $('auth').hidden = true;
+  $('home').hidden = false;
+  await loadRooms();
+}
+
+async function loadRooms() {
+  const rooms = check(await db.from('rooms').select('*')
+    .order('created_at', { ascending: false }).limit(50));
+  const owners = await db.from('profiles').select('id,name,avatar_url').in('id', rooms.map(r => r.owner_id));
+  const byId = Object.fromEntries((owners.data || []).map(o => [o.id, o]));
+  $('rooms').replaceChildren(...rooms.map(room => {
+    const owner = byId[room.owner_id];
+    const box = document.createElement('div');
+    box.className = 'room';
+    const thumb = document.createElement('div');
+    thumb.className = 'thumb';
+    const pic = owner && owner.avatar_url;
+    if (pic && pic.startsWith('https://wolrtpylpwvejfisdfds.supabase.co/storage/'))
+      thumb.style.backgroundImage = 'url(' + JSON.stringify(pic) + ')';
+    else thumb.textContent = '🎤';
+    const info = document.createElement('div');
+    info.className = 'info';
+    info.textContent = room.title;
+    const sub = document.createElement('small');
+    sub.textContent = (owner ? owner.name + '، ' : '') + new Date(room.created_at).toLocaleDateString('ar-IQ');
+    info.append(sub);
+    box.append(thumb, info);
+    box.onclick = () => joinRoom(room);
+    return box;
+  }));
+  filterRooms();
+  say(rooms.length ? '' : 'ماكو غرف بعد، أنشئ أول غرفة');
+}
+
+function credentials() {
+  return { email: $('email').value.trim(), password: $('password').value };
+}
+
+$('login').onclick = e => run(e.target, async () => {
+  const data = check(await db.auth.signInWithPassword(credentials()));
+  await showHome(data.user);
+});
+
+$('signup').onclick = e => run(e.target, async () => {
+  const name = $('name').value.trim();
+  if (!name) throw new Error('اكتب اسمك أولاً');
+  const data = check(await db.auth.signUp({ ...credentials(), options: { data: { name } } }));
+  if (!data.session) return say('راجع إيميلك لتأكيد الحساب، ثم سجل الدخول');
+  await showHome(data.user);
+});
+
+$('create').onclick = e => run(e.target, async () => {
+  const title = $('title').value.trim();
+  if (!title) throw new Error('اكتب اسم الغرفة');
+  check(await db.from('rooms').insert({ title, owner_id: user.id }));
+  $('title').value = '';
+  await loadRooms();
+});
+
+function filterRooms() {
+  const q = $('search').value.trim().toLowerCase();
+  for (const box of $('rooms').children) box.hidden = !box.textContent.toLowerCase().includes(q);
+}
+$('search').oninput = filterRooms;
+
+function showTab(name) {
+  for (const x of ['Rooms', 'Dm', 'Me']) {
+    $('tab' + x).hidden = x !== name;
+    $('nav' + x).classList.toggle('active', x === name);
+  }
+}
+$('navMe').onclick = () => { showTab('Me'); loadMe(); };
+$('navDm').onclick = () => { showTab('Dm'); loadInbox().catch(e => say('خطأ: ' + e.message)); };
+$('navRooms').onclick = () => showTab('Rooms');
+
+$('refresh').onclick = e => run(e.target, loadRooms);
+
+$('logout').onclick = e => run(e.target, async () => {
+  await leaveRoom();
+  closeDm();
+  showTab('Rooms');
+  $('inbox').replaceChildren();
+  check(await db.auth.signOut());
+  showAuth();
+  say('');
+});
+
+// الصوت: اتصال مباشر (WebRTC) بين الموجودين، و Supabase Realtime ينقل رسائل الربط
+let channel, myId, micTrack = null;
+const peers = new Map();
+const myName = () => $('hello').textContent.replace('أهلاً ', '');
+
+function send(to, data) {
+  channel.send({ type: 'broadcast', event: 'signal', payload: { to, from: myId, ...data } });
+}
+
+// سيرفرات الربط. للعمل بين الشبكات المختلفة أضف سيرفر TURN هنا.
+const ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  // { urls: 'turn:YOUR_SERVER:3478', username: 'USER', credential: 'PASS' },
+];
+
+// الطرف الذي بدأ الاتصال هو الذي يعيد الربط، حتى ما يتصادم الطرفين
+async function reconnect(id) {
+  const peer = peers.get(id);
+  if (!peer || !channel || peer.pc.connectionState === 'connected') return;
+  try {
+    peer.pc.restartIce();
+    await peer.pc.setLocalDescription(await peer.pc.createOffer());
+    send(id, { description: peer.pc.localDescription.toJSON() });
+  } catch (e) { console.warn(e); }
+}
+
+function watch(id, peer) {
+  const state = peer.pc.connectionState;
+  if (state === 'connected') {
+    clearTimeout(peer.timer);
+    peer.timer = null;
+    peer.tries = 0;
+    say('');
+  } else if ((state === 'failed' || state === 'disconnected') && !peer.timer) {
+    say('انقطع الصوت، جاري إعادة الربط...');
+    const retry = async () => {
+      if (peers.get(id) !== peer || peer.pc.connectionState === 'connected') return;
+      if (++peer.tries > 5) return say('تعذر ربط الصوت، اخرج من الغرفة وادخل مرة ثانية');
+      if (myId < id) await reconnect(id);
+      peer.timer = setTimeout(retry, 8000);
+    };
+    peer.timer = setTimeout(retry, 3000);
+  }
+}
+
+function getPeer(id) {
+  if (peers.has(id)) return peers.get(id);
+  const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+  const audio = document.createElement('audio');
+  audio.autoplay = true;
+  audio.muted = deaf || !canHear(id);
+  $('sounds').append(audio);
+  const peer = { pc, audio, waiting: [], queue: Promise.resolve(), timer: null, tries: 0 };
+  peers.set(id, peer);
+  pc.onicecandidate = e => e.candidate && send(id, { candidate: e.candidate.toJSON() });
+  pc.ontrack = e => {
+    audio.srcObject = new MediaStream([e.track]);
+    audio.play().catch(() => say('اضغط على الشاشة حتى يشتغل الصوت'));
+  };
+  pc.onconnectionstatechange = () => watch(id, peer);
+  return peer;
+}
+
+function dropPeer(id) {
+  const peer = peers.get(id);
+  if (!peer) return;
+  clearTimeout(peer.timer);
+  peer.pc.close();
+  peer.audio.remove();
+  peers.delete(id);
+}
+
+async function call(id) {
+  const { pc } = getPeer(id);
+  pc.addTransceiver(micTrack || 'audio', { direction: 'sendrecv' });
+  await pc.setLocalDescription(await pc.createOffer());
+  send(id, { description: pc.localDescription.toJSON() });
+}
+
+async function onSignal({ from, description, candidate }) {
+  const peer = getPeer(from), { pc } = peer;
+  if (candidate) {
+    if (pc.remoteDescription) await pc.addIceCandidate(candidate);
+    else peer.waiting.push(candidate);
+    return;
+  }
+  await pc.setRemoteDescription(description);
+  if (description.type === 'offer') {
+    const line = pc.getTransceivers()[0];
+    line.direction = 'sendrecv';
+    await line.sender.replaceTrack(micTrack);
+    await pc.setLocalDescription(await pc.createAnswer());
+    send(from, { description: pc.localDescription.toJSON() });
+  }
+  for (const c of peer.waiting.splice(0)) await pc.addIceCandidate(c);
+}
+
+function syncPeople() {
+  const state = channel.presenceState();
+  const ids = Object.keys(state);
+  render();
+  for (const id of peers.keys()) if (!ids.includes(id)) dropPeer(id);
+  for (const id of ids) {
+    if (id !== myId && myId < id && !peers.has(id)) call(id).catch(e => say('خطأ: ' + e.message));
+  }
+}
+
+// المقاعد والصلاحيات محفوظة بقاعدة البيانات، وقواعد RLS تمنع غير صاحب الغرفة من تغييرها
+let current = null, seats = [], requests = [], bans = [], timer = null;
+const isOwner = () => current && current.owner_id === user.id;
+const mySeat = () => seats.find(s => s.user_id === user.id);
+const isBanned = uid => bans.some(b => b.user_id === uid);
+const table = name => db.from(name);
+
+function presenceInfo(id) {
+  const list = channel && channel.presenceState()[id];
+  return list && list[list.length - 1];
+}
+
+function canHear(id) {
+  const info = presenceInfo(id);
+  return !!info && !isBanned(info.uid) && seats.some(s => s.user_id === info.uid && !s.muted);
+}
+
+function item(text, actions = []) {
+  const box = document.createElement('div');
+  box.className = 'room';
+  box.textContent = text;
+  if (actions.length) box.append(document.createElement('br'));
+  for (const [label, job] of actions) {
+    const b = document.createElement('button');
+    b.className = 'second';
+    b.textContent = label;
+    b.onclick = () => run(b, async () => { await job(); await refreshRoom(); say(''); });
+    box.append(b);
+  }
+  return box;
+}
+
+async function takeSeat(uid, name) {
+  // المقعد 0 فوق محجوز لصاحب الغرفة
+  const free = (uid === current.owner_id ? [0] : [1, 2, 3, 4, 5, 6, 7, 8]).find(n => !seats.some(s => s.seat === n));
+  if (free === undefined) throw new Error('كل المايكات مشغولة');
+  check(await table('room_seats').insert({ room_id: String(current.id), seat: free, user_id: uid, name }));
+  check(await table('room_requests').delete().eq('room_id', String(current.id)).eq('user_id', uid));
+}
+
+async function removeFrom(name, uid) {
+  check(await table(name).delete().eq('room_id', String(current.id)).eq('user_id', uid));
+}
+
+async function ban(uid) {
+  check(await table('room_bans').upsert({ room_id: String(current.id), user_id: uid }));
+  await removeFrom('room_seats', uid);
+  await removeFrom('room_requests', uid);
+}
+
+let pics = {}, ranks = {};
+const TITLES = { knight: '⚔️ فارس', prince: '💎 أمير', king: '👑 ملك', sultan: '🔱 سلطان' };
+
+async function loadLooks() {
+  const ids = seats.map(s => s.user_id);
+  if (!ids.length) return;
+  const [p, r] = await Promise.all([
+    table('profiles').select('id,avatar_url').in('id', ids),
+    table('user_ranks').select('user_id,rank').in('user_id', ids),
+  ]);
+  pics = Object.fromEntries((p.data || []).map(x => [x.id, x.avatar_url]));
+  ranks = Object.fromEntries((r.data || []).map(x => [x.user_id, x.rank]));
+}
+
+$('photo').onchange = e => run(e.target, async () => {
+  const file = e.target.files[0];
+  if (!file) return say('');
+  const img = await createImageBitmap(file);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const side = Math.min(img.width, img.height);
+  canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+  const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.85));
+  const path = user.id + '/avatar';
+  check(await db.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
+  const url = db.storage.from('avatars').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+  check(await table('profiles').update({ avatar_url: url }).eq('id', user.id));
+  say('تم حفظ الصورة');
+});
+
+const EMOJIS = [
+  ['😂','ضحك','shake'], ['😭','بكاء','bounce'], ['😡','غضب','shake'], ['😍','إعجاب','beat'],
+  ['❤️','حب','beat'], ['👏','تصفيق','shake'], ['🌹','ورد','bounce'], ['☕','قهوة','bounce'],
+  ['👋','مرحبا','shake'], ['🎉','احتفال','spin'], ['😎','سعادة','bounce'], ['😘','قبلة','beat'],
+];
+let lastEmoji = 0;
+
+function showEmoji(uid, i) {
+  const e = EMOJIS[i];
+  const seat = [...$('seats').children].find(x => x.dataset.uid === uid);
+  if (!e || !seat || isBanned(uid)) return;
+  const r = seat.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'fly ' + e[2];
+  el.textContent = e[0];
+  el.style.left = r.left + r.width / 2 + 'px';
+  el.style.top = r.top + 36 + 'px';
+  document.body.append(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+$('emojis').replaceChildren(...EMOJIS.map(([icon, label], i) => {
+  const b = document.createElement('button');
+  const big = document.createElement('b');
+  big.textContent = icon;
+  b.append(big, label);
+  b.onclick = () => {
+    $('emojis').hidden = true;
+    if (!channel || Date.now() - lastEmoji < 1500) return;
+    if (!mySeat()) return say('اصعد للمايك حتى ترسل سمايل');
+    lastEmoji = Date.now();
+    channel.send({ type: 'broadcast', event: 'emoji', payload: { uid: user.id, i } });
+    showEmoji(user.id, i);
+  };
+  return b;
+}));
+$('smile').onclick = () => $('emojis').hidden = !$('emojis').hidden;
+
+let gifts = [], lastGift = null;
+
+$('gift').onclick = e => run(e.target, async () => {
+  const panel = $('gifts');
+  if (!panel.hidden) { panel.hidden = true; return say(''); }
+  const [list, wallet] = await Promise.all([
+    table('gifts').select('*').order('price'), table('wallets').select('coins').maybeSingle(),
+  ]);
+  gifts = check(list);
+  $('coins').textContent = '🪙 رصيدك: ' + (check(wallet)?.coins ?? 0);
+  const others = seats.filter(x => x.user_id !== user.id);
+  if (!others.length) return say('ماكو أحد على المايك حتى تهديه');
+  $('giftTo').replaceChildren(...others.map(x => new Option('إلى: ' + x.name, x.user_id)));
+  if (others.some(x => x.user_id === giftFor)) $('giftTo').value = giftFor;
+  giftFor = null;
+  $('giftList').replaceChildren(...gifts.map(g => {
+    const b = document.createElement('button');
+    const big = document.createElement('b');
+    big.textContent = g.icon;
+    b.append(big, g.name + ' 🪙' + g.price);
+    b.onclick = () => run(b, async () => {
+      check(await db.rpc('send_gift', { p_room: String(current.id), p_to: $('giftTo').value, p_gift: g.id }));
+      panel.hidden = true;
+      say('تم الإرسال');
+    });
+    return b;
+  }));
+  $('emojis').hidden = true;
+  panel.hidden = false;
+  say('');
+});
+
+// الإشعار يجي من سجل قاعدة البيانات، فما يگدر أحد يزوره
+async function loadGifts(room) {
+  let q = table('gift_log').select('*').eq('room_id', String(room.id)).order('id', { ascending: false }).limit(5);
+  if (lastGift !== null) q = q.gt('id', lastGift);
+  const { data } = await q;
+  if (!data || current !== room) return;
+  const first = lastGift === null;
+  lastGift = data.length ? data[0].id : lastGift ?? 0;
+  if (first || !data.length) return;
+  if (!gifts.length) gifts = (await table('gifts').select('*')).data || [];
+  for (const row of data.reverse()) {
+    const g = gifts.find(x => x.id === row.gift_id);
+    const seat = [...$('seats').children].find(x => x.dataset.uid === row.to_id);
+    if (!g || !seat) continue;
+    const r = seat.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = 'fly beat';
+    el.textContent = g.icon;
+    el.style.left = r.left + r.width / 2 + 'px';
+    el.style.top = r.top + 36 + 'px';
+    document.body.append(el);
+    setTimeout(() => el.remove(), 3000);
+    const from = seats.find(x => x.user_id === row.from_id);
+    say('🎁 ' + (from ? from.name : 'أحد الموجودين') + ' أرسل ' + g.name);
+  }
+}
+
+let lastMsg = 0, chatBusy = false, seen = new Set();
+
+function line(name, body, note) {
+  const box = document.createElement('div');
+  if (note) box.className = 'note';
+  const who = document.createElement('b');
+  who.textContent = name ? name + ': ' : '';
+  box.append(who, body);
+  $('chat').append(box);
+  while ($('chat').children.length > 100) $('chat').firstChild.remove();
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+
+async function loadChat() {
+  const room = current;
+  if (!room || chatBusy) return;
+  chatBusy = true;
+  const { data } = await table('messages').select('*').eq('room_id', String(room.id))
+    .gt('id', lastMsg).order('id', { ascending: false }).limit(30);
+  chatBusy = false;
+  if (current !== room || !data) return;
+  for (const m of data.reverse()) {
+    if (m.id <= lastMsg) continue;
+    lastMsg = m.id;
+    if (!isBanned(m.user_id)) line(m.name, m.body);
+  }
+}
+
+$('send').onclick = e => run(e.target, async () => {
+  const body = $('text').value.trim();
+  if (!body || !current) return say('');
+  check(await table('messages').insert({ room_id: String(current.id), body }));
+  $('text').value = '';
+  channel.send({ type: 'broadcast', event: 'chat', payload: {} });
+  await loadChat();
+  say('');
+});
+$('text').onkeydown = e => { if (e.key === 'Enter') $('send').click(); };
+
+function showRoomInfo() {
+  $('roomTitle').textContent = current.title;
+  $('announce').textContent = current.announcement || '';
+  $('edit').hidden = !isOwner();
+}
+$('edit').onclick = () => {
+  $('newTitle').value = current.title;
+  $('newNote').value = current.announcement || '';
+  $('editBox').hidden = !$('editBox').hidden;
+};
+$('save').onclick = e => run(e.target, async () => {
+  const change = { title: $('newTitle').value.trim(), announcement: $('newNote').value.trim() };
+  if (!change.title) throw new Error('اكتب اسم الغرفة');
+  const rows = check(await db.from('rooms').update(change).eq('id', current.id).select());
+  if (!rows.length) throw new Error('ما انحفظ التعديل');
+  Object.assign(current, change);
+  $('editBox').hidden = true;
+  showRoomInfo();
+  channel.send({ type: 'broadcast', event: 'info', payload: {} });
+  say('');
+});
+
+async function reloadInfo() {
+  const room = current;
+  if (!room) return;
+  const { data } = await db.from('rooms').select('*').eq('id', room.id).maybeSingle();
+  if (data && current === room) { Object.assign(current, data); showRoomInfo(); }
+}
+
+const TRACK = ('1,6 2,6 3,6 4,6 5,6 6,5 6,4 6,3 6,2 6,1 6,0 7,0 8,0 8,1 8,2 8,3 8,4 8,5 9,6 10,6 11,6 12,6 13,6 14,6 14,7 14,8 13,8 '
+  + '12,8 11,8 10,8 9,8 8,9 8,10 8,11 8,12 8,13 8,14 7,14 6,14 6,13 6,12 6,11 6,10 6,9 5,8 4,8 3,8 2,8 1,8 0,8 0,7 0,6')
+  .split(' ').map(c => c.split(',').map(Number));
+const LANES = [n => [n, 7], n => [7, n], n => [14 - n, 7], n => [7, 14 - n]];
+const BASES = [[2, 2], [11, 2], [11, 11], [2, 11]];
+const COLORS = ['#e5484d', '#30a46c', '#f5b700', '#3b82f6'];
+let game = null;
+
+function cellOf(color, p, t) {
+  if (p < 0) return [BASES[color][0] + t % 2, BASES[color][1] + (t > 1)];
+  if (p <= 50) return TRACK[(color * 13 + p) % 52];
+  return p < 56 ? LANES[color](p - 50) : [7, 7];
+}
+
+function square([x, y], color, el = document.createElement('i')) {
+  el.style.gridArea = (y + 1) + '/' + (x + 1);
+  if (color) el.style.background = color;
+  return el;
+}
+
+function drawLudo() {
+  $('newGame').hidden = !isOwner();
+  const mine = game && !game.winner && game.players[game.turn - 1] === user.id;
+  $('roll').hidden = !mine || game.dice > 0;
+  $('turn').textContent = !game ? 'صاحب الغرفة يبدأ اللعبة'
+    : game.winner ? '🏆 الفائز: ' + game.names[game.winner - 1]
+    : 'الدور: ' + game.names[game.turn - 1] + (game.last ? '، آخر رمية: ' + game.last : '');
+  $('turn').style.color = game ? COLORS[(game.winner || game.turn) - 1] : '';
+  const cells = TRACK.map((c, i) => square(c, i % 13 === 0 ? COLORS[i / 13] : i % 13 === 8 ? '#cfc6b0' : ''));
+  COLORS.forEach((color, k) => {
+    for (let n = 1; n <= 5; n++) cells.push(square(LANES[k](n), color));
+    for (let t = 0; t < 4; t++) cells.push(square(cellOf(k, -1, t), color + '55'));
+  });
+  if (game) game.players.forEach((_, k) => {
+    for (let t = 0; t < 4; t++) {
+      const piece = square(cellOf(k, game.tokens[k * 4 + t], t), COLORS[k], document.createElement('button'));
+      piece.style.translate = (t * 2 - 3) + 'px';
+      piece.setAttribute('aria-label', 'حجر ' + (t + 1));
+      if (mine && game.dice && k === game.turn - 1) {
+        piece.style.boxShadow = '0 0 8px 3px #fff';
+        piece.onclick = () => play('ludo_move', { p_token: t });
+      } else piece.style.pointerEvents = 'none';
+      cells.push(piece);
+    }
+  });
+  $('board').replaceChildren(...cells);
+}
+
+async function loadLudo() {
+  const room = current;
+  if (!room) return;
+  const { data, error } = await table('ludo').select('*').eq('room_id', String(room.id)).maybeSingle();
+  if (current !== room || error) return;
+  game = data;
+  if (!$('ludo').hidden) drawLudo();
+}
+
+async function play(name, extra = {}) {
+  const { error } = await db.rpc(name, { p_room: String(current.id), ...extra });
+  if (error) return alert(error.message);
+  channel.send({ type: 'broadcast', event: 'ludo', payload: {} });
+  await loadLudo();
+}
+
+$('openLudo').onclick = () => { $('ludo').hidden = false; drawLudo(); loadLudo(); };
+$('closeLudo').onclick = () => $('ludo').hidden = true;
+$('roll').onclick = () => play('ludo_roll');
+$('newGame').onclick = () => { if (!game || game.winner || confirm('تنهي اللعبة الحالية؟')) play('ludo_new'); };
+
+let giftFor = null;
+const STORE = 'https://wolrtpylpwvejfisdfds.supabase.co/storage/';
+
+function setFace(el, url) {
+  el.style.backgroundImage = url && url.startsWith(STORE) ? 'url(' + JSON.stringify(url) + ')' : '';
+}
+
+function details(p) {
+  return [p.short_id && 'ID: ' + p.short_id, p.gender, p.country].filter(Boolean).join('، ');
+}
+
+async function openCard(uid) {
+  const { data } = await table('profiles').select('*').eq('id', uid).maybeSingle();
+  if (!data || !current) return;
+  const face = document.createElement('div');
+  face.className = 'face';
+  setFace(face, data.avatar_url);
+  const add = (tag, text) => { const el = document.createElement(tag); el.textContent = text; return el; };
+  const close = add('button', 'إغلاق');
+  close.className = 'second';
+  close.onclick = () => $('card').hidden = true;
+  const parts = [face, add('h3', data.name), add('div', details(data)), add('p', data.bio || '')];
+  if (uid !== user.id) {
+    const give = add('button', '🎁 إرسال هدية');
+    give.onclick = () => { $('card').hidden = true; giftFor = uid; $('gifts').hidden = true; $('gift').click(); };
+    parts.push(give);
+  }
+  if (uid !== user.id) {
+    const mine = () => table('follows').select('*').eq('follower', user.id).eq('followed', uid).maybeSingle();
+    let following = !!(await mine()).data;
+    const follow = add('button', following ? 'إلغاء المتابعة' : '➕ متابعة');
+    follow.onclick = () => run(follow, async () => {
+      check(following ? await table('follows').delete().eq('follower', user.id).eq('followed', uid)
+        : await table('follows').insert({ followed: uid }));
+      following = !following;
+      follow.textContent = following ? 'إلغاء المتابعة' : '➕ متابعة';
+      say('');
+    });
+    const msg = add('button', '💬 رسالة');
+    msg.onclick = () => openDm(uid, data.name);
+    parts.push(follow, msg);
+  }
+  $('card').replaceChildren(...parts, close);
+  $('card').hidden = false;
+}
+
+async function loadMe() {
+  const [p, w] = await Promise.all([
+    table('profiles').select('*').eq('id', user.id).maybeSingle(),
+    table('wallets').select('coins').maybeSingle(),
+  ]);
+  if (!p.data) return;
+  setFace($('myFace'), p.data.avatar_url);
+  $('myInfo').textContent = [details(p.data), '🪙 ' + (w.data?.coins ?? 0)].filter(Boolean).join('، ');
+  const count = async column => (await table('follows').select('*', { count: 'exact', head: true }).eq(column, user.id)).count || 0;
+  $('myInfo').textContent += '، متابعين ' + await count('followed') + '، أتابع ' + await count('follower');
+  for (const k of ['bio', 'country', 'gender']) $(k).value = p.data[k] || '';
+}
+
+$('saveMe').onclick = e => run(e.target, async () => {
+  const change = { bio: $('bio').value.trim(), country: $('country').value.trim(), gender: $('gender').value || null };
+  check(await table('profiles').update(change).eq('id', user.id));
+  await loadMe();
+  say('تم الحفظ');
+});
+
+function minimize(on) {
+  for (const x of ['exit', 'card', 'emojis', 'gifts', 'ludo', 'domino']) $(x).hidden = true;
+  $('room').hidden = on;
+  $('home').hidden = !on;
+  $('back').hidden = !on;
+}
+$('power').onclick = () => $('exit').hidden = false;
+$('stay').onclick = () => $('exit').hidden = true;
+$('keep').onclick = () => minimize(true);
+$('back').onclick = () => minimize(false);
+
+let dom = null, hand = [];
+
+function drawDomino() {
+  const mine = dom && dom.winner === null && dom.players[dom.turn - 1] === user.id;
+  $('dNew').hidden = !isOwner();
+  $('dDraw').hidden = !mine;
+  $('dSide').hidden = !mine;
+  $('dTurn').textContent = !dom ? 'صاحب الغرفة يبدأ اللعبة'
+    : (dom.winner ? '🏆 الفائز: ' + dom.names[dom.winner - 1] : 'الدور: ' + dom.names[dom.turn - 1])
+      + '، بالسحب: ' + dom.stock + '، ' + dom.names.map((n, i) => n + ' ' + dom.counts[i]).join('، ');
+  $('chain').replaceChildren(...(dom ? dom.board : []).map(t => {
+    const el = document.createElement('span');
+    el.textContent = t.replace('-', ' | ');
+    return el;
+  }));
+  $('hand').replaceChildren(...hand.map(t => {
+    const b = document.createElement('button');
+    b.textContent = t.replace('-', ' | ');
+    b.disabled = !mine;
+    b.onclick = () => playDomino('domino_play', { p_tile: t, p_side: $('dSide').value });
+    return b;
+  }));
+}
+
+async function loadDomino() {
+  const room = current;
+  if (!room) return;
+  const [g, h] = await Promise.all(['domino', 'domino_hands'].map(n =>
+    table(n).select('*').eq('room_id', String(room.id)).maybeSingle()));
+  if (current !== room || g.error) return;
+  dom = g.data;
+  hand = h.data?.tiles || [];
+  if (!$('domino').hidden) drawDomino();
+}
+
+async function playDomino(name, extra = {}) {
+  const { error } = await db.rpc(name, { p_room: String(current.id), ...extra });
+  if (error) return alert(error.message);
+  channel.send({ type: 'broadcast', event: 'domino', payload: {} });
+  await loadDomino();
+}
+
+$('openDomino').onclick = () => { $('domino').hidden = false; drawDomino(); loadDomino(); };
+$('dClose').onclick = () => $('domino').hidden = true;
+$('dDraw').onclick = () => playDomino('domino_draw');
+$('dNew').onclick = () => { if (!dom || dom.winner || confirm('تنهي اللعبة الحالية؟')) playDomino('domino_new'); };
+
+let deaf = false;
+$('deaf').onclick = () => {
+  deaf = !deaf;
+  $('deaf').textContent = deaf ? '🔈✕' : '🔊';
+  render();
+};
+$('lock').onclick = e => run(e.target, async () => {
+  const pass = $('roomPass').value;
+  check(await db.rpc('set_room_lock', { p_room: String(current.id), p_pass: pass }));
+  $('roomPass').value = '';
+  say(pass ? 'انقفلت الغرفة' : 'انفتحت الغرفة');
+});
+
+async function mayEnter(room) {
+  const { data } = await db.from('rooms').select('*').eq('id', room.id).maybeSingle();
+  if (!data?.locked || data.owner_id === user.id) return true;
+  const access = await table('room_access').select('room_id').eq('room_id', String(room.id)).maybeSingle();
+  if (access.data) return true;
+  const pass = prompt('الغرفة مقفولة، اكتب كلمة المرور');
+  if (!pass) return false;
+  const result = await db.rpc('enter_room', { p_room: String(room.id), p_pass: pass });
+  if (result.data !== true) say('كلمة المرور غلط');
+  return result.data === true;
+}
+
+let dmWith = null, dmTimer = null;
+
+async function loadInbox() {
+  const rows = check(await table('dms').select('*').order('id', { ascending: false }).limit(100));
+  const last = new Map();
+  for (const m of rows) {
+    const other = m.from_id === user.id ? m.to_id : m.from_id;
+    if (!last.has(other)) last.set(other, m.body);
+  }
+  const people = check(await table('profiles').select('id,name').in('id', [...last.keys()]));
+  $('inbox').replaceChildren(...[...last].map(([id, body]) => {
+    const name = people.find(p => p.id === id)?.name || 'مستخدم';
+    const box = item(name + ': ' + body);
+    box.onclick = () => openDm(id, name);
+    return box;
+  }));
+  if (!last.size) $('inbox').textContent = 'ماكو رسائل بعد. اضغط على شخص بالغرفة حتى تراسله';
+}
+
+async function loadDm() {
+  const other = dmWith;
+  clearTimeout(dmTimer);
+  if (!other) return;
+  const { data } = await table('dms').select('*')
+    .or('from_id.eq.' + other + ',to_id.eq.' + other).order('id', { ascending: false }).limit(50);
+  if (dmWith !== other) return;
+  if (data) $('dmLines').replaceChildren(...data.reverse().map(m => {
+    const el = document.createElement('div');
+    if (m.from_id === user.id) el.className = 'mine';
+    el.textContent = m.body;
+    return el;
+  }));
+  clearTimeout(dmTimer);
+  dmTimer = setTimeout(loadDm, 4000);
+}
+
+function openDm(id, name) {
+  dmWith = id;
+  $('card').hidden = true;
+  $('dmName').textContent = name;
+  $('dmLines').replaceChildren();
+  $('dmBox').hidden = false;
+  loadDm();
+}
+function closeDm() {
+  dmWith = null;
+  clearTimeout(dmTimer);
+  $('dmBox').hidden = true;
+}
+$('dmClose').onclick = closeDm;
+$('dmSend').onclick = e => run(e.target, async () => {
+  const body = $('dmText').value.trim();
+  if (!body || !dmWith) return say('');
+  check(await table('dms').insert({ to_id: dmWith, body }));
+  $('dmText').value = '';
+  await loadDm();
+  say('');
+});
+
+function render() {
+  if (!current || !channel) return;
+  $('seats').replaceChildren(...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => {
+    const s = seats.find(x => x.seat === n);
+    if (!s) {
+      const free = item(n ? String(n) : 'المضيف');
+      free.classList.add('empty');
+      free.dataset.mark = '+';
+      // الضغط على مقعد فارغ = طلب الصعود
+      free.onclick = () => { if (!mySeat() && !requests.some(r => r.user_id === user.id)) $('ask').click(); };
+      return free;
+    }
+    const actions = isOwner() && s.user_id !== user.id ? [
+      [s.muted ? 'إلغاء الكتم' : 'كتم', async () => check(await table('room_seats')
+        .update({ muted: !s.muted }).eq('room_id', s.room_id).eq('seat', s.seat))],
+      ['إنزال', () => removeFrom('room_seats', s.user_id)],
+    ] : [];
+    const seat = item((s.muted ? '🔇 ' : '') + s.name, actions);
+    if (s.muted) seat.classList.add('muted');
+    seat.dataset.mark = [...s.name][0] || n;
+    seat.dataset.uid = s.user_id;
+    seat.onclick = e => { if (!e.target.closest('button')) openCard(s.user_id); };
+    const pic = pics[s.user_id], rank = ranks[s.user_id];
+    if (pic && pic.startsWith('https://wolrtpylpwvejfisdfds.supabase.co/storage/')) {
+      seat.dataset.pic = '1';
+      seat.style.setProperty('--pic', 'url(' + JSON.stringify(pic) + ')');
+    }
+    if (TITLES[rank]) {
+      seat.dataset.rank = rank;
+      const title = document.createElement('small');
+      title.textContent = TITLES[rank];
+      seat.append(title);
+    }
+    return seat;
+  }));
+  $('requests').replaceChildren(...(isOwner() ? requests : []).map(r => item('✋ ' + r.name, [
+    ['موافقة', () => takeSeat(r.user_id, r.name)],
+    ['رفض', () => removeFrom('room_requests', r.user_id)],
+  ])));
+  $('people').replaceChildren(...Object.keys(channel.presenceState()).map(id => {
+    const info = presenceInfo(id);
+    if (isBanned(info.uid)) return '';
+    const actions = isOwner() && info.uid !== user.id ? [['طرد من الغرفة', () => ban(info.uid)]] : [];
+    return item(info.name + (id === myId ? ' (أنت)' : ''), actions);
+  }));
+  for (const [id, { audio }] of peers) audio.muted = deaf || !canHear(id);
+  const waiting = requests.some(r => r.user_id === user.id);
+  $('ask').textContent = mySeat() ? '⬇️ نزول من المايك' : isOwner() ? '⬆️ صعود للمايك'
+    : waiting ? 'إلغاء الطلب' : '✋ طلب الصعود للمايك';
+  $('mic').hidden = !mySeat() || mySeat().muted;
+}
+
+async function refreshRoom() {
+  const room = current;
+  if (!room) return;
+  const get = async name => check(await table(name).select('*').eq('room_id', String(room.id)));
+  const [a, b, c] = await Promise.all([get('room_seats'), get('room_requests'), get('room_bans')]);
+  if (current !== room) return;
+  seats = a; requests = b; bans = c;
+  if (isBanned(user.id)) {
+    await leaveRoom();
+    $('home').hidden = false;
+    return say('تم طردك من الغرفة');
+  }
+  if (micTrack && (!mySeat() || mySeat().muted)) {
+    micTrack.stop();
+    await setMic(null);
+  }
+  await loadLooks();
+  if (current !== room) return;
+  render();
+  await loadGifts(room);
+  await loadChat();
+  await loadLudo();
+  await loadDomino();
+}
+
+async function poll() {
+  const room = current;
+  try { await refreshRoom(); }
+  catch (e) { say('خطأ: ' + e.message); }
+  if (current === room && room) timer = setTimeout(poll, 3000);
+}
+
+$('ask').onclick = e => run(e.target, async () => {
+  if (mySeat()) await removeFrom('room_seats', user.id);
+  else if (isOwner()) await takeSeat(user.id, myName());
+  else if (requests.some(r => r.user_id === user.id)) await removeFrom('room_requests', user.id);
+  else check(await table('room_requests').insert({ room_id: String(current.id), user_id: user.id, name: myName() }));
+  await refreshRoom();
+  say('');
+});
+
+function showMic() {
+  $('mic').textContent = micTrack ? '🔇 كتم المايك' : '🎙️ تشغيل المايك';
+}
+
+async function joinRoom(room) {
+  if (current && current.id === room.id) return minimize(false);
+  if (!await mayEnter(room)) return;
+  await leaveRoom();
+  myId = Math.random().toString(36).slice(2);
+  $('home').hidden = true;
+  $('room').hidden = false;
+  $('roomTitle').textContent = '🎤 ' + room.title;
+  for (const x of ['seats', 'requests', 'people']) $(x).replaceChildren();
+  current = room;
+  seats = []; requests = []; bans = [];
+  $('mic').hidden = true;
+  showMic();
+  showRoomInfo();
+  $('editBox').hidden = true;
+  $('chat').replaceChildren();
+  lastMsg = 0; seen = new Set();
+  line('', 'أهلاً بكم في MOE. الاحترام المتبادل يخلي الجلسة أحلى.', true);
+  say('جاري الدخول...');
+  const joined = db.channel('room-' + room.id, { config: { presence: { key: myId } } });
+  channel = joined;
+  joined
+    .on('broadcast', { event: 'signal' }, ({ payload }) => {
+      if (payload.to !== myId) return;
+      const peer = getPeer(payload.from);
+      peer.queue = peer.queue.then(() => onSignal(payload)).catch(e => say('خطأ: ' + e.message));
+    })
+    .on('broadcast', { event: 'emoji' }, ({ payload }) => showEmoji(payload.uid, payload.i))
+    .on('broadcast', { event: 'ludo' }, () => loadLudo())
+    .on('broadcast', { event: 'domino' }, () => loadDomino())
+    .on('broadcast', { event: 'chat' }, () => loadChat())
+    .on('broadcast', { event: 'info' }, () => reloadInfo())
+    .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+      if (seen.has(key) || !newPresences[0]) return;
+      seen.add(key);
+      line('', newPresences[0].name + ' دخل الغرفة', true);
+    })
+    .on('presence', { event: 'sync' }, syncPeople)
+    .subscribe(async status => {
+      if (status === 'SUBSCRIBED' && channel === joined && !timer) { timer = true; poll(); }
+      if (channel !== joined) return;
+      if (status === 'SUBSCRIBED') {
+        await joined.track({ uid: user.id, name: myName(), mic: !!micTrack });
+        say('');
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        say('تعذر الدخول للغرفة، تأكد من الإنترنت');
+      }
+    });
+}
+
+async function setMic(track) {
+  micTrack = track;
+  for (const { pc } of peers.values()) {
+    const line = pc.getTransceivers()[0];
+    if (line) await line.sender.replaceTrack(track);
+  }
+  showMic();
+  if (channel) await channel.track({ uid: user.id, name: myName(), mic: !!track });
+}
+
+async function leaveRoom() {
+  const old = channel, room = current;
+  channel = null;
+  current = null;
+  $('emojis').hidden = true;
+  $('gifts').hidden = true;
+  $('ludo').hidden = true;
+  for (const x of ['card', 'exit', 'back']) $(x).hidden = true;
+  $('domino').hidden = true;
+  game = dom = null;
+  hand = [];
+  lastGift = null;
+  clearTimeout(timer);
+  timer = null;
+  if (micTrack) micTrack.stop();
+  micTrack = null;
+  for (const id of [...peers.keys()]) dropPeer(id);
+  if (old) await db.removeChannel(old);
+  if (room && user) {
+    for (const name of ['room_seats', 'room_requests'])
+      await table(name).delete().eq('room_id', String(room.id)).eq('user_id', user.id);
+  }
+  $('room').hidden = true;
+}
+
+$('mic').onclick = e => run(e.target, async () => {
+  if (micTrack) {
+    micTrack.stop();
+    await setMic(null);
+  } else {
+    if (!navigator.mediaDevices) throw new Error('المايك يحتاج فتح التطبيق من رابط https');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await setMic(stream.getAudioTracks()[0]);
+  }
+  say('');
+});
+
+$('leave').onclick = e => run(e.target, async () => {
+  await leaveRoom();
+  $('home').hidden = false;
+  await loadRooms();
+});
+
+document.addEventListener('click', () => {
+  for (const { audio } of peers.values()) audio.play().catch(() => {});
+});
+
+async function start() {
+  if (!window.supabase) return say('تعذر التحميل، تأكد من الإنترنت ثم حدث الصفحة');
+  db = window.supabase.createClient(
+    'https://wolrtpylpwvejfisdfds.supabase.co',
+    'sb_publishable_oJIGaRF10rQLJ40Cst9ROA_cC7va4lf'
+  );
+  try {
+    const { session } = check(await db.auth.getSession());
+    if (session) await showHome(session.user);
+    else { showAuth(); say(''); }
+  } catch (e) {
+    showAuth();
+    say('خطأ: ' + e.message);
+  }
+}
+start();
+</script>
+</body>
+</html>

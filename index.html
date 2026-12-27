@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOE</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: sans-serif; background: #14121f; color: #fff; }
+  main { max-width: 420px; margin: 0 auto; padding: 20px; }
+  h1 { text-align: center; color: #b69cff; }
+  input, button { width: 100%; padding: 14px; margin: 6px 0; border-radius: 12px; border: 0; font-size: 16px; }
+  input { background: #252236; color: #fff; }
+  button { background: #7c4dff; color: #fff; font-weight: bold; }
+  button.second { background: #35314a; }
+  button:disabled { opacity: .5; }
+  .room { background: #252236; padding: 14px; border-radius: 12px; margin: 8px 0; overflow-wrap: anywhere; }
+  .room small { display: block; color: #aaa; margin-top: 6px; }
+  #msg { text-align: center; color: #ffcf66; min-height: 24px; overflow-wrap: anywhere; }
+  .room { cursor: pointer; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>MOE 🎙️</h1>
+  <div id="msg">جاري التحميل...</div>
+
+  <section id="auth" hidden>
+    <input id="name" placeholder="اسمك (للحساب الجديد)" maxlength="30">
+    <input id="email" type="email" placeholder="الإيميل" dir="ltr">
+    <input id="password" type="password" placeholder="كلمة المرور (6 أحرف أو أكثر)" dir="ltr">
+    <button id="login">تسجيل الدخول</button>
+    <button id="signup" class="second">إنشاء حساب جديد</button>
+  </section>
+
+  <section id="home" hidden>
+    <p id="hello"></p>
+    <input id="title" placeholder="اسم الغرفة" maxlength="30">
+    <button id="create">إنشاء غرفة</button>
+    <button id="refresh" class="second">تحديث القائمة</button>
+    <div id="rooms"></div>
+    <button id="logout" class="second">تسجيل الخروج</button>
+  </section>
+  <section id="room" hidden>
+    <h2 id="roomTitle"></h2>
+    <div id="people"></div>
+    <button id="mic">🎙️ تشغيل المايك</button>
+    <button id="leave" class="second">خروج من الغرفة</button>
+  </section>
+  <div id="sounds"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $ = id => document.getElementById(id);
+const say = text => $('msg').textContent = text || '';
+let db, user;
+
+async function run(button, job) {
+  button.disabled = true;
+  say('انتظر...');
+  try { await job(); }
+  catch (e) { say('خطأ: ' + e.message); }
+  button.disabled = false;
+}
+
+function check(result) {
+  if (result.error) throw result.error;
+  return result.data;
+}
+
+function showAuth() {
+  user = null;
+  $('auth').hidden = false;
+  $('home').hidden = true;
+}
+
+async function showHome(sessionUser) {
+  user = sessionUser;
+  let profile = check(await db.from('profiles').select('name').eq('id', user.id).maybeSingle());
+  if (!profile) {
+    const name = ($('name').value.trim() || user.user_metadata.name || 'مستخدم').slice(0, 30);
+    profile = { name };
+    check(await db.from('profiles').insert({ id: user.id, name }));
+  }
+  $('hello').textContent = 'أهلاً ' + profile.name;
+  $('auth').hidden = true;
+  $('home').hidden = false;
+  await loadRooms();
+}
+
+async function loadRooms() {
+  const rooms = check(await db.from('rooms').select('id,title,created_at')
+    .order('created_at', { ascending: false }).limit(50));
+  $('rooms').replaceChildren(...rooms.map(room => {
+    const box = document.createElement('div');
+    box.className = 'room';
+    box.textContent = '🎤 ' + room.title;
+    const time = document.createElement('small');
+    time.textContent = new Date(room.created_at).toLocaleString('ar-IQ');
+    box.append(time);
+    box.onclick = () => joinRoom(room);
+    return box;
+  }));
+  say(rooms.length ? '' : 'ماكو غرف بعد، أنشئ أول غرفة');
+}
+
+function credentials() {
+  return { email: $('email').value.trim(), password: $('password').value };
+}
+
+$('login').onclick = e => run(e.target, async () => {
+  const data = check(await db.auth.signInWithPassword(credentials()));
+  await showHome(data.user);
+});
+
+$('signup').onclick = e => run(e.target, async () => {
+  const name = $('name').value.trim();
+  if (!name) throw new Error('اكتب اسمك أولاً');
+  const data = check(await db.auth.signUp({ ...credentials(), options: { data: { name } } }));
+  if (!data.session) return say('راجع إيميلك لتأكيد الحساب، ثم سجل الدخول');
+  await showHome(data.user);
+});
+
+$('create').onclick = e => run(e.target, async () => {
+  const title = $('title').value.trim();
+  if (!title) throw new Error('اكتب اسم الغرفة');
+  check(await db.from('rooms').insert({ title, owner_id: user.id }));
+  $('title').value = '';
+  await loadRooms();
+});
+
+$('refresh').onclick = e => run(e.target, loadRooms);
+
+$('logout').onclick = e => run(e.target, async () => {
+  await leaveRoom();
+  check(await db.auth.signOut());
+  showAuth();
+  say('');
+});
+
+// الصوت: اتصال مباشر (WebRTC) بين الموجودين، و Supabase Realtime ينقل رسائل الربط
+let channel, myId, micTrack = null;
+const peers = new Map();
+const myName = () => $('hello').textContent.replace('أهلاً ', '');
+
+function send(to, data) {
+  channel.send({ type: 'broadcast', event: 'signal', payload: { to, from: myId, ...data } });
+}
+
+function getPeer(id) {
+  if (peers.has(id)) return peers.get(id);
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+  const audio = document.createElement('audio');
+  audio.autoplay = true;
+  $('sounds').append(audio);
+  const peer = { pc, audio, waiting: [], queue: Promise.resolve() };
+  peers.set(id, peer);
+  pc.onicecandidate = e => e.candidate && send(id, { candidate: e.candidate.toJSON() });
+  pc.ontrack = e => {
+    audio.srcObject = new MediaStream([e.track]);
+    audio.play().catch(() => say('اضغط على الشاشة حتى يشتغل الصوت'));
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed') say('تعذر ربط الصوت، جرب نفس شبكة الواي فاي');
+  };
+  return peer;
+}
+
+function dropPeer(id) {
+  const peer = peers.get(id);
+  if (!peer) return;
+  peer.pc.close();
+  peer.audio.remove();
+  peers.delete(id);
+}
+
+async function call(id) {
+  const { pc } = getPeer(id);
+  pc.addTransceiver(micTrack || 'audio', { direction: 'sendrecv' });
+  await pc.setLocalDescription(await pc.createOffer());
+  send(id, { description: pc.localDescription.toJSON() });
+}
+
+async function onSignal({ from, description, candidate }) {
+  const peer = getPeer(from), { pc } = peer;
+  if (candidate) {
+    if (pc.remoteDescription) await pc.addIceCandidate(candidate);
+    else peer.waiting.push(candidate);
+    return;
+  }
+  await pc.setRemoteDescription(description);
+  if (description.type === 'offer') {
+    const line = pc.getTransceivers()[0];
+    line.direction = 'sendrecv';
+    await line.sender.replaceTrack(micTrack);
+    await pc.setLocalDescription(await pc.createAnswer());
+    send(from, { description: pc.localDescription.toJSON() });
+  }
+  for (const c of peer.waiting.splice(0)) await pc.addIceCandidate(c);
+}
+
+function syncPeople() {
+  const state = channel.presenceState();
+  const ids = Object.keys(state);
+  $('people').replaceChildren(...ids.map(id => {
+    const info = state[id][state[id].length - 1];
+    const box = document.createElement('div');
+    box.className = 'room';
+    box.textContent = (info.mic ? '🎙️ ' : '🔇 ') + info.name + (id === myId ? ' (أنت)' : '');
+    return box;
+  }));
+  for (const id of peers.keys()) if (!ids.includes(id)) dropPeer(id);
+  for (const id of ids) {
+    if (id !== myId && myId < id && !peers.has(id)) call(id).catch(e => say('خطأ: ' + e.message));
+  }
+}
+
+function showMic() {
+  $('mic').textContent = micTrack ? '🔇 كتم المايك' : '🎙️ تشغيل المايك';
+}
+
+async function joinRoom(room) {
+  await leaveRoom();
+  myId = Math.random().toString(36).slice(2);
+  $('home').hidden = true;
+  $('room').hidden = false;
+  $('roomTitle').textContent = '🎤 ' + room.title;
+  $('people').replaceChildren();
+  showMic();
+  say('جاري الدخول...');
+  const joined = db.channel('room-' + room.id, { config: { presence: { key: myId } } });
+  channel = joined;
+  joined
+    .on('broadcast', { event: 'signal' }, ({ payload }) => {
+      if (payload.to !== myId) return;
+      const peer = getPeer(payload.from);
+      peer.queue = peer.queue.then(() => onSignal(payload)).catch(e => say('خطأ: ' + e.message));
+    })
+    .on('presence', { event: 'sync' }, syncPeople)
+    .subscribe(async status => {
+      if (channel !== joined) return;
+      if (status === 'SUBSCRIBED') {
+        await joined.track({ name: myName(), mic: !!micTrack });
+        say('');
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        say('تعذر الدخول للغرفة، تأكد من الإنترنت');
+      }
+    });
+}
+
+async function setMic(track) {
+  micTrack = track;
+  for (const { pc } of peers.values()) {
+    const line = pc.getTransceivers()[0];
+    if (line) await line.sender.replaceTrack(track);
+  }
+  showMic();
+  if (channel) await channel.track({ name: myName(), mic: !!track });
+}
+
+async function leaveRoom() {
+  const old = channel;
+  channel = null;
+  if (micTrack) micTrack.stop();
+  micTrack = null;
+  for (const id of [...peers.keys()]) dropPeer(id);
+  if (old) await db.removeChannel(old);
+  $('room').hidden = true;
+}
+
+$('mic').onclick = e => run(e.target, async () => {
+  if (micTrack) {
+    micTrack.stop();
+    await setMic(null);
+  } else {
+    if (!navigator.mediaDevices) throw new Error('المايك يحتاج فتح التطبيق من رابط https');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    await setMic(stream.getAudioTracks()[0]);
+  }
+  say('');
+});
+
+$('leave').onclick = e => run(e.target, async () => {
+  await leaveRoom();
+  $('home').hidden = false;
+  await loadRooms();
+});
+
+document.addEventListener('click', () => {
+  for (const { audio } of peers.values()) audio.play().catch(() => {});
+});
+
+async function start() {
+  if (!window.supabase) return say('تعذر التحميل، تأكد من الإنترنت ثم حدث الصفحة');
+  db = window.supabase.createClient(
+    'https://wolrtpylpwvejfisdfds.supabase.co',
+    'sb_publishable_oJIGaRF10rQLJ40Cst9ROA_cC7va4lf'
+  );
+  try {
+    const { session } = check(await db.auth.getSession());
+    if (session) await showHome(session.user);
+    else { showAuth(); say(''); }
+  } catch (e) {
+    showAuth();
+    say('خطأ: ' + e.message);
+  }
+}
+start();
+</script>
+</body>
+</html>
